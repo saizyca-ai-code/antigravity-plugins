@@ -1,0 +1,10 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+
+# Local plugin runtime data (never commit personal logs/todos/alarms)
+plugin-data/
+settings.json
+workspace.json
