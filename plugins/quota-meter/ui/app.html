@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lo-Fi 額度與生產力面板</title>
+<style>
+  :root {
+    --qm-bg: var(--color-background-primary, #111318);
+    --qm-scrim: rgba(12, 16, 28, 0.56);
+    --qm-glass: rgba(18, 22, 34, 0.72);
+    --qm-glass-strong: rgba(18, 22, 34, 0.86);
+    --qm-surface-alt: rgba(255, 255, 255, 0.08);
+    --qm-text: #f8fafc;
+    --qm-text-muted: #cbd5e1;
+    --qm-border: rgba(255, 255, 255, 0.16);
+    --qm-accent: #f59e0b;
+    --qm-accent-2: #38bdf8;
+    --qm-accent-text: #0f172a;
+    --qm-accent-soft: rgba(245, 158, 11, 0.22);
+    --qm-ok: #34d399;
+    --qm-warn: #fbbf24;
+    --qm-danger: #fb7185;
+    --qm-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    --qm-radius: 16px;
+    --qm-font: var(--font-sans, "Microsoft JhengHei", "PingFang TC", system-ui, -apple-system, sans-serif);
+    --qm-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+
+  /* 1. 像素雪夜書房 */
+  [data-theme="pixel-snow"] {
+    --qm-scrim: linear-gradient(180deg, rgba(11, 15, 30, 0.52) 0%, rgba(16, 18, 32, 0.68) 100%);
+    --qm-glass: rgba(17, 21, 38, 0.72);
+    --qm-glass-strong: rgba(17, 21, 38, 0.88);
+    --qm-surface-alt: rgba(255, 244, 214, 0.08);
+    --qm-text: #fef9ef;
+    --qm-text-muted: #cbd5e1;
+    --qm-border: rgba(251, 191, 36, 0.28);
+    --qm-accent: #f59e0b;
+    --qm-accent-2: #38bdf8;
+    --qm-accent-text: #1c1917;
+    --qm-accent-soft: rgba(245, 158, 11, 0.22);
+  }
+
+  /* 2. 可愛雨夜書桌 */
+  [data-theme="cute-rainy"] {
+    --qm-scrim: linear-gradient(180deg, rgba(24, 19, 40, 0.48) 0%, rgba(28, 22, 44, 0.66) 100%);
+    --qm-glass: rgba(30, 24, 48, 0.72);
+    --qm-glass-strong: rgba(30, 24, 48, 0.88);
+    --qm-surface-alt: rgba(243, 232, 255, 0.09);
+    --qm-text: #fdf4ff;
+    --qm-text-muted: #d8c7eb;
+    --qm-border: rgba(196, 181, 253, 0.3);
+    --qm-accent: #c084fc;
+    --qm-accent-2: #f9a8d4;
+    --qm-accent-text: #1e1030;
+    --qm-accent-soft: rgba(192, 132, 252, 0.24);
+  }
+
+  /* 3. 像素春日陽光房 (日間柔和淺色) */
+  [data-theme="pixel-sunlit"] {
+    --qm-scrim: linear-gradient(180deg, rgba(255, 250, 240, 0.32) 0%, rgba(246, 238, 224, 0.56) 100%);
+    --qm-glass: rgba(255, 252, 245, 0.80);
+    --qm-glass-strong: rgba(255, 252, 245, 0.92);
+    --qm-surface-alt: rgba(120, 96, 68, 0.10);
+    --qm-text: #2c241b;
+    --qm-text-muted: #665847;
+    --qm-border: rgba(120, 96, 68, 0.24);
+    --qm-accent: #16a34a;
+    --qm-accent-2: #ea580c;
+    --qm-accent-text: #ffffff;
+    --qm-accent-soft: rgba(22, 163, 74, 0.16);
+    --qm-ok: #15803d;
+    --qm-warn: #b45309;
+    --qm-danger: #dc2626;
+    --qm-shadow: 0 8px 24px rgba(72, 53, 32, 0.14);
+  }
+
+  /* 4. 可愛霓虹深夜室 */
+  [data-theme="cute-cyber"] {
+    --qm-scrim: linear-gradient(180deg, rgba(9, 7, 18, 0.50) 0%, rgba(12, 9, 24, 0.72) 100%);
+    --qm-glass: rgba(17, 13, 32, 0.74);
+    --qm-glass-strong: rgba(17, 13, 32, 0.90);
+    --qm-surface-alt: rgba(34, 211, 238, 0.09);
+    --qm-text: #f5f3ff;
+    --qm-text-muted: #c4b5fd;
+    --qm-border: rgba(34, 211, 238, 0.30);
+    --qm-accent: #22d3ee;
+    --qm-accent-2: #e879f9;
+    --qm-accent-text: #08121a;
+    --qm-accent-soft: rgba(34, 211, 238, 0.20);
+  }
+
+  /* 5. 跟隨系統（純淨無背景） */
+  [data-theme="system"] {
+    --qm-bg: var(--color-background-primary, #111318);
+    --qm-scrim: transparent;
+    --qm-glass: var(--color-background-secondary, #1a1d24);
+    --qm-glass-strong: var(--color-background-secondary, #1a1d24);
+    --qm-surface-alt: var(--color-background-tertiary, #232733);
+    --qm-text: var(--color-text-primary, #f1f5f9);
+    --qm-text-muted: var(--color-text-secondary, #94a3b8);
+    --qm-border: var(--color-border-primary, rgba(148, 163, 184, 0.24));
+    --qm-accent: #38bdf8;
+    --qm-accent-2: #818cf8;
+    --qm-accent-text: #0f172a;
+    --qm-accent-soft: rgba(56, 189, 248, 0.18);
+    --qm-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    background: var(--qm-bg);
+    color: var(--qm-text);
+    font-family: var(--qm-font);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  /* Fixed Full-Bleed Lo-Fi Scene Layer */
+  .scene-bg {
+    position: fixed;
+    inset: 0;
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    z-index: 0;
+    transition: opacity 0.35s ease, background-image 0.35s ease;
+  }
+  .scene-scrim {
+    position: fixed;
+    inset: 0;
+    background: var(--qm-scrim);
+    z-index: 1;
+    pointer-events: none;
+    transition: background 0.3s ease;
+  }
+  [data-theme="system"] .scene-bg { opacity: 0; }
+
+  .app-shell {
+    position: relative;
+    z-index: 2;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* Glass Cards */
+  .glass {
+    background: var(--qm-glass);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--qm-border);
+    border-radius: var(--qm-radius);
+    box-shadow: var(--qm-shadow);
+  }
+
+  /* Alarm Ringing Banner */
+  .ring-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 16px;
+    background: var(--qm-glass-strong);
+    border: 2px solid var(--qm-accent);
+    border-radius: var(--qm-radius);
+    animation: pulseBorder 1.2s infinite alternate;
+  }
+  @keyframes pulseBorder {
+    from { box-shadow: 0 0 8px var(--qm-accent-soft); }
+    to { box-shadow: 0 0 24px var(--qm-accent); }
+  }
+  .ring-banner-title { font-size: 15px; font-weight: 800; }
+
+  /* Top HUD: Clock + Quick Quota + Theme Switcher */
+  .hud-top {
+    padding: 14px 16px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .clock-box {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .clock-time {
+    font-family: var(--qm-mono);
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    line-height: 1;
+    cursor: pointer;
+    user-select: none;
+  }
+  .clock-ampm {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--qm-accent);
+    margin-left: 3px;
+  }
+  .clock-date {
+    font-size: 12px;
+    color: var(--qm-text-muted);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .hud-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--qm-accent-soft);
+    color: var(--qm-text);
+    font-size: 11.5px;
+    font-weight: 600;
+    border: 1px solid var(--qm-border);
+  }
+  .hud-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  /* Theme Switcher */
+  .theme-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    justify-content: flex-end;
+  }
+  .theme-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--qm-border);
+    background: var(--qm-surface-alt);
+    color: var(--qm-text);
+    font-size: 11.5px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .theme-pill:hover { border-color: var(--qm-accent); transform: translateY(-1px); }
+  .theme-pill.active {
+    background: var(--qm-accent);
+    color: var(--qm-accent-text);
+    border-color: var(--qm-accent);
+    font-weight: 700;
+  }
+  .dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 1px solid rgba(255,255,255,0.4);
+  }
+
+  /* Main Navigation Tabs */
+  .nav-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+  }
+  .nav-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .nav-tab {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--qm-text-muted);
+    padding: 6px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+  }
+  .nav-tab:hover { color: var(--qm-text); background: var(--qm-surface-alt); }
+  .nav-tab.active {
+    background: var(--qm-accent);
+    color: var(--qm-accent-text);
+    font-weight: 700;
+  }
+  .tab-count {
+    font-size: 10.5px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.22);
+    color: inherit;
+  }
+
+  /* Buttons & Inputs */
+  .btn {
+    border: 1px solid var(--qm-border);
+    background: var(--qm-surface-alt);
+    color: var(--qm-text);
+    padding: 5px 11px;
+    border-radius: 9px;
+    cursor: pointer;
+    font-size: 12px;
+    font-family: inherit;
+    transition: all 0.15s ease;
+  }
+  .btn:hover { border-color: var(--qm-accent); }
+  .btn.primary {
+    background: var(--qm-accent);
+    color: var(--qm-accent-text);
+    border-color: var(--qm-accent);
+    font-weight: 700;
+  }
+  .btn.danger { color: var(--qm-danger); border-color: rgba(251, 113, 133, 0.4); }
+  .btn.sm { padding: 3px 8px; font-size: 11.5px; }
+  .btn:disabled { opacity: 0.55; cursor: wait; }
+
+  input[type="text"], input[type="number"], input[type="time"], textarea {
+    background: var(--qm-surface-alt);
+    border: 1px solid var(--qm-border);
+    color: var(--qm-text);
+    border-radius: 9px;
+    padding: 7px 10px;
+    font-size: 12.5px;
+    font-family: inherit;
+  }
+  input:focus, textarea:focus { outline: none; border-color: var(--qm-accent); }
+
+  /* Layout Grids */
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }
+  .card { padding: 14px 16px; }
+  .card-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--qm-text-muted);
+    margin: 0 0 10px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Quota Rings */
+  .gauge-row { display: flex; align-items: center; gap: 14px; }
+  .ring-wrap { position: relative; width: 76px; height: 76px; flex-shrink: 0; }
+  .ring-wrap svg { width: 76px; height: 76px; transform: rotate(-90deg); }
+  .ring-bg { fill: none; stroke: var(--qm-surface-alt); stroke-width: 8; }
+  .ring-fg { fill: none; stroke: var(--qm-accent); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 0.45s ease; }
+  .ring-pct { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; }
+  .gauge-main { font-size: 17px; font-weight: 800; line-height: 1.25; }
+  .gauge-sub { font-size: 11.5px; color: var(--qm-text-muted); }
+
+  .kpi-val { font-size: 19px; font-weight: 800; }
+  .kpi-sub { font-size: 11px; color: var(--qm-text-muted); }
+
+  /* Daily Chart */
+  .chart { display: flex; align-items: flex-end; gap: 6px; height: 116px; padding-top: 10px; }
+  .bar-col { flex: 1; min-width: 14px; display: flex; flex-direction: column; align-items: center; gap: 5px; height: 100%; justify-content: flex-end; }
+  .bar-track { width: 100%; max-width: 32px; height: 88px; background: var(--qm-surface-alt); border-radius: 7px; display: flex; align-items: flex-end; overflow: hidden; }
+  .bar-fill { width: 100%; border-radius: 7px 7px 0 0; background: linear-gradient(180deg, var(--qm-accent-2), var(--qm-accent)); transition: height 0.35s ease; }
+  .bar-lbl { font-size: 10.5px; color: var(--qm-text-muted); }
+
+  /* Lists */
+  .list { display: flex; flex-direction: column; gap: 8px; }
+  .progress-track { width: 100%; height: 7px; background: var(--qm-surface-alt); border-radius: 999px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--qm-accent), var(--qm-accent-2)); border-radius: 999px; }
+
+  .row-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--qm-surface-alt);
+  }
+
+  /* Todo List */
+  .todo-form { display: flex; gap: 8px; margin-bottom: 12px; }
+  .todo-form input { flex: 1; }
+  .todo-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 11px;
+    background: var(--qm-surface-alt);
+    transition: opacity 0.15s ease;
+  }
+  .todo-item.done { opacity: 0.62; }
+  .todo-check {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--qm-accent);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .todo-text { flex: 1; font-size: 13px; word-break: break-word; }
+  .todo-item.done .todo-text { text-decoration: line-through; }
+
+  /* Calendar (Dev Log) */
+  .cal-layout { display: grid; grid-template-columns: minmax(250px, 1fr) minmax(260px, 1.15fr); gap: 12px; }
+  @media (max-width: 640px) { .cal-layout { grid-template-columns: 1fr; } }
+  .cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .cal-month { font-size: 14px; font-weight: 800; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+  .cal-wd { font-size: 11px; color: var(--qm-text-muted); padding: 4px 0; font-weight: 700; }
+  .cal-day {
+    aspect-ratio: 1 / 0.92;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    background: var(--qm-surface-alt);
+    color: var(--qm-text);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 12px;
+    font-family: inherit;
+    padding: 2px;
+    transition: all 0.12s ease;
+  }
+  .cal-day:hover { border-color: var(--qm-accent); }
+  .cal-day.empty { background: transparent; cursor: default; }
+  .cal-day.today { border-color: var(--qm-accent-2); font-weight: 800; }
+  .cal-day.selected { background: var(--qm-accent); color: var(--qm-accent-text); font-weight: 800; }
+  .cal-dots { display: flex; gap: 3px; height: 5px; }
+  .cal-dot-log { width: 5px; height: 5px; border-radius: 50%; background: var(--qm-ok); }
+  .cal-dot-tok { width: 5px; height: 5px; border-radius: 50%; background: var(--qm-accent-2); }
+  .cal-day.selected .cal-dot-log, .cal-day.selected .cal-dot-tok { background: var(--qm-accent-text); }
+
+  .devlog-area {
+    width: 100%;
+    min-height: 175px;
+    resize: vertical;
+    line-height: 1.6;
+  }
+  .tpl-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+
+  /* Alarms (Windows Clock Style) */
+  .alarm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 12px; }
+  .alarm-card {
+    padding: 15px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: opacity 0.2s ease, border-color 0.2s ease;
+  }
+  .alarm-card.off { opacity: 0.62; }
+  .alarm-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .alarm-time-display {
+    font-family: var(--qm-mono);
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+  }
+  .alarm-ampm { font-size: 13px; font-weight: 700; margin-left: 3px; color: var(--qm-text-muted); }
+  .alarm-countdown { font-size: 11.5px; color: var(--qm-text-muted); }
+  .alarm-label { font-size: 14px; font-weight: 700; }
+  .alarm-days { display: flex; gap: 5px; margin-top: 2px; flex-wrap: wrap; }
+  .day-chip {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1px solid var(--qm-border);
+    background: transparent;
+    color: var(--qm-text-muted);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: inherit;
+    transition: all 0.12s ease;
+  }
+  .day-chip.on {
+    background: var(--qm-accent);
+    color: var(--qm-accent-text);
+    border-color: var(--qm-accent);
+  }
+  .alarm-footer { display: flex; justify-content: flex-end; gap: 6px; margin-top: 2px; }
+
+  /* Toggle Switch */
+  .switch { position: relative; display: inline-block; width: 42px; height: 22px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; cursor: pointer; inset: 0;
+    background: var(--qm-surface-alt); border: 1px solid var(--qm-border);
+    border-radius: 999px; transition: 0.2s;
+  }
+  .slider:before {
+    position: absolute; content: ""; height: 16px; width: 16px; left: 2px; top: 2px;
+    background: var(--qm-text); border-radius: 50%; transition: 0.2s;
+  }
+  .switch input:checked + .slider { background: var(--qm-accent); border-color: var(--qm-accent); }
+  .switch input:checked + .slider:before { transform: translateX(20px); background: var(--qm-accent-text); }
+
+  .alarm-add-box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; color: var(--qm-text-muted); font-weight: 600; }
+
+  .info-strip {
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--qm-surface-alt);
+    font-size: 11.5px;
+    color: var(--qm-text-muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .hidden { display: none !important; }
+  .empty { text-align: center; color: var(--qm-text-muted); padding: 14px 0; font-size: 12px; }
+  .status-ok { font-size: 11.5px; color: var(--qm-ok); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="scene-bg" id="sceneBg"></div>
+<div class="scene-scrim"></div>
+
+<div class="app-shell">
+  <!-- Active Alarm Ringing Banner -->
+  <div class="ring-banner hidden" id="ringBanner">
+    <div>
+      <div class="ring-banner-title" id="ringTitle">🔔 鬧鐘時間到！</div>
+      <div class="gauge-sub" id="ringSub"></div>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn" id="btnSnooze">稍後提醒 5 分鐘</button>
+      <button class="btn primary" id="btnDismissAlarm">關閉鬧鐘</button>
+    </div>
+  </div>
+
+  <!-- Top HUD: Live Clock + Today Quota + Theme Switcher -->
+  <div class="glass hud-top">
+    <div class="clock-box">
+      <div class="clock-time" id="clockTime" title="點擊切換 12 / 24 小時制">--:--:--</div>
+      <div class="clock-date">
+        <span id="clockDate">載入時間中…</span>
+        <span class="hud-pill" id="hudQuotaPill">今日消耗：讀取中…</span>
+      </div>
+    </div>
+    <div class="hud-right">
+      <div class="theme-pills" id="themePills">
+        <button class="theme-pill active" data-theme-pick="pixel-snow"><span class="dot" style="background:#f59e0b;"></span>像素雪夜</button>
+        <button class="theme-pill" data-theme-pick="cute-rainy"><span class="dot" style="background:#c084fc;"></span>可愛雨夜</button>
+        <button class="theme-pill" data-theme-pick="pixel-sunlit"><span class="dot" style="background:#4ade80;"></span>春日陽光</button>
+        <button class="theme-pill" data-theme-pick="cute-cyber"><span class="dot" style="background:#22d3ee;"></span>霓虹深夜</button>
+        <button class="theme-pill" data-theme-pick="system"><span class="dot" style="background:#94a3b8;"></span>純淨系統</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <div class="glass nav-bar">
+    <div class="nav-tabs" id="navTabs">
+      <button class="nav-tab active" data-tab="quota">📊 額度儀表</button>
+      <button class="nav-tab" data-tab="todo">✅ 待辦清單 <span class="tab-count" id="badgeTodo">0</span></button>
+      <button class="nav-tab" data-tab="calendar">📅 開發日誌</button>
+      <button class="nav-tab" data-tab="alarms">⏰ 鬧鐘 <span class="tab-count" id="badgeAlarm">0</span></button>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <button class="btn sm" id="btnRefresh">重新整理</button>
+    </div>
+  </div>
+
+  <!-- TAB 1: QUOTA DASHBOARD -->
+  <section id="tab-quota" class="list">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+      <span class="hud-pill" id="updatedAt">純本機紀錄 · 0 額度刷新</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn sm" data-days="1">今日</button>
+        <button class="btn sm primary" data-days="7">7 天</button>
+        <button class="btn sm" data-days="30">30 天</button>
+        <button class="btn sm" id="btnToggleSettings">額度上限設定</button>
+      </div>
+    </div>
+
+    <div class="glass card hidden" id="settingsCard">
+      <div class="card-title"><span>自訂額度上限設定</span><span class="status-ok" id="saveStatus"></span></div>
+      <div class="grid-4">
+        <div class="field"><label for="inDailyLimit">每日 Token 上限</label><input id="inDailyLimit" type="number" min="10000" step="100000" value="2000000" /></div>
+        <div class="field"><label for="inMonthlyLimit">每月 Token 上限</label><input id="inMonthlyLimit" type="number" min="100000" step="1000000" value="30000000" /></div>
+        <div class="field"><label for="inWarnPct">警戒比例（%）</label><input id="inWarnPct" type="number" min="10" max="100" step="5" value="80" /></div>
+        <div class="field" style="justify-content:flex-end;"><button class="btn primary" id="btnSaveSettings">儲存設定</button></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="glass card">
+        <div class="card-title"><span>今日消耗額度</span><span id="todayTurns">0 輪</span></div>
+        <div class="gauge-row">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 88 88"><circle class="ring-bg" cx="44" cy="44" r="36"></circle><circle class="ring-fg" id="ringToday" cx="44" cy="44" r="36" stroke-dasharray="226.2" stroke-dashoffset="226.2"></circle></svg>
+            <div class="ring-pct" id="pctToday">0%</div>
+          </div>
+          <div>
+            <div class="gauge-main" id="valToday">0</div>
+            <div class="gauge-sub" id="limToday">每日上限 2.0M</div>
+            <div class="gauge-sub" id="remToday">剩餘 2.0M</div>
+          </div>
+        </div>
+      </div>
+      <div class="glass card">
+        <div class="card-title"><span>本月累計額度</span><span id="monthTurns">0 輪</span></div>
+        <div class="gauge-row">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 88 88"><circle class="ring-bg" cx="44" cy="44" r="36"></circle><circle class="ring-fg" id="ringMonth" cx="44" cy="44" r="36" stroke-dasharray="226.2" stroke-dashoffset="226.2"></circle></svg>
+            <div class="ring-pct" id="pctMonth">0%</div>
+          </div>
+          <div>
+            <div class="gauge-main" id="valMonth">0</div>
+            <div class="gauge-sub" id="limMonth">每月上限 30.0M</div>
+            <div class="gauge-sub" id="remMonth">剩餘 30.0M</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-4">
+      <div class="glass card"><div class="card-title" id="lblRangeTotal">近 7 天總消耗</div><div class="kpi-val" id="kpiTotal">0</div><div class="kpi-sub" id="kpiTurns">0 次呼叫</div></div>
+      <div class="glass card"><div class="card-title">輸入 Tokens</div><div class="kpi-val" id="kpiIn">0</div><div class="kpi-sub">Prompt / Context</div></div>
+      <div class="glass card"><div class="card-title">輸出 Tokens</div><div class="kpi-val" id="kpiOut">0</div><div class="kpi-sub">回覆與思考</div></div>
+      <div class="glass card"><div class="card-title">快取命中率</div><div class="kpi-val" id="kpiCachePct">0%</div><div class="kpi-sub" id="kpiCacheTok">快取 0</div></div>
+    </div>
+
+    <div class="glass card">
+      <div class="card-title"><span>每日 Token 消耗趨勢</span><span id="trendMax">單日最高 0</span></div>
+      <div class="chart" id="dailyChart"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="glass card"><div class="card-title"><span>模型使用分布</span><span id="modelCount">0 個</span></div><div class="list" id="modelList"></div></div>
+      <div class="glass card"><div class="card-title"><span>近期對話耗量</span><span id="convCount">0 個</span></div><div class="list" id="convList"></div></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: TODO LIST -->
+  <section id="tab-todo" class="hidden">
+    <div class="glass card">
+      <div class="card-title">
+        <span>待辦清單（Todo List）</span>
+        <div style="display:flex;gap:5px;">
+          <button class="btn sm primary" data-todo-filter="all">全部</button>
+          <button class="btn sm" data-todo-filter="active">進行中</button>
+          <button class="btn sm" data-todo-filter="done">已完成</button>
+          <button class="btn sm danger" id="btnClearDone">清除已完成</button>
+        </div>
+      </div>
+      <form class="todo-form" id="todoForm">
+        <input type="text" id="todoInput" placeholder="輸入新的待辦事項，按 Enter 新增…" autocomplete="off" />
+        <button type="submit" class="btn primary">＋ 新增</button>
+      </form>
+      <div class="list" id="todoList"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: DEV LOG CALENDAR -->
+  <section id="tab-calendar" class="hidden">
+    <div class="cal-layout">
+      <div class="glass card">
+        <div class="cal-head">
+          <button class="btn sm" id="calPrev">◀</button>
+          <span class="cal-month" id="calMonthLabel">2026 年 12 月</span>
+          <div style="display:flex;gap:4px;">
+            <button class="btn sm" id="calToday">今天</button>
+            <button class="btn sm" id="calNext">▶</button>
+          </div>
+        </div>
+        <div class="cal-grid" id="calWeekdays">
+          <div class="cal-wd">日</div><div class="cal-wd">一</div><div class="cal-wd">二</div><div class="cal-wd">三</div><div class="cal-wd">四</div><div class="cal-wd">五</div><div class="cal-wd">六</div>
+        </div>
+        <div class="cal-grid" id="calDays" style="margin-top:4px;"></div>
+        <div class="info-strip" style="margin-top:10px;">
+          <span><span class="cal-dot-log" style="display:inline-block;margin-right:4px;"></span>有開發日誌</span>
+          <span><span class="cal-dot-tok" style="display:inline-block;margin-right:4px;"></span>有 Token 消耗紀錄</span>
+        </div>
+      </div>
+
+      <div class="glass card">
+        <div class="card-title">
+          <span id="devlogTitle">開發日誌：--</span>
+          <span class="status-ok" id="devlogStatus"></span>
+        </div>
+        <div class="gauge-sub" id="devlogMeta" style="margin-bottom:8px;"></div>
+        <div class="tpl-row">
+          <button class="btn sm" data-tpl="## 今日完成&#10;- ">＋ 今日完成</button>
+          <button class="btn sm" data-tpl="## 遇到問題 / 卡關&#10;- ">＋ 遇到問題</button>
+          <button class="btn sm" data-tpl="## 明日待辦&#10;- ">＋ 明日待辦</button>
+        </div>
+        <textarea class="devlog-area" id="devlogText" placeholder="記錄今天的開發進度、靈感、除錯筆記或檢討…"></textarea>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
+          <button class="btn primary" id="btnSaveDevlog">儲存日誌</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: ALARMS (Windows Clock Style) -->
+  <section id="tab-alarms" class="hidden">
+    <div class="glass alarm-add-box">
+      <div class="field">
+        <label for="alarmTimeIn">時間</label>
+        <input type="time" id="alarmTimeIn" value="09:00" />
+      </div>
+      <div class="field" style="flex:1;min-width:140px;">
+        <label for="alarmLabelIn">鬧鐘名稱</label>
+        <input type="text" id="alarmLabelIn" placeholder="例如：訂午餐、組長會議、喝水" />
+      </div>
+      <div class="field">
+        <label>重複星期</label>
+        <div class="alarm-days" id="newAlarmDays"></div>
+      </div>
+      <button class="btn primary" id="btnAddAlarm">＋ 新增鬧鐘</button>
+    </div>
+
+    <div class="alarm-grid" id="alarmGrid"></div>
+
+    <div class="glass info-strip" style="margin-top:12px;">
+      <span>💡 提示：鬧鐘僅於此面板開啟時響鈴提醒（純本機 Web Audio 合成鈴聲，不連網、不耗 AI 額度）。</span>
+      <button class="btn sm" id="btnTestChime">試聽鈴聲</button>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  const THEME_IMAGES = /*__THEME_IMAGES_JSON__*/{};
+  const RING_CIRC = 2 * Math.PI * 36;
+  const WEEKDAYS_ZH = ["日", "一", "二", "三", "四", "五", "六"];
+
+  let currentDays = 7;
+  let currentReport = null;
+  let activeTheme = "pixel-snow";
+  let clock24h = false;
+  let hostStyles = {};
+  let todoFilter = "all";
+  let workspace = { todos: [], alarms: [], devlogs: {} };
+  let activityDates = {};
+
+  const nowInit = new Date();
+  let calYear = nowInit.getFullYear();
+  let calMonth = nowInit.getMonth();
+  let selectedDateStr = toDateKey(nowInit);
+  let newAlarmDaysSet = new Set([1, 2, 3, 4, 5]);
+  let lastTriggeredKey = "";
+  let activeRingingAlarm = null;
+  let snoozeTarget = null;
+  let chimeTimer = null;
+
+  let rpcId = 1;
+  const pending = new Map();
+
+  function toDateKey(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function escapeHtml(str) {
+    return String(str || "").replace(/[&<>"']/g, (ch) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[ch]));
+  }
+
+  function fmtTok(n) {
+    const v = Number(n) || 0;
+    if (v >= 1e9) return (v / 1e9).toFixed(2) + "B";
+    if (v >= 1e6) return (v / 1e6).toFixed(2) + "M";
+    if (v >= 1e3) return (v / 1e3).toFixed(1) + "K";
+    return String(v);
+  }
+
+  // --- MCP Apps SEP-1865 Bridge ---
+  function sendNotification(method, params) {
+    window.parent.postMessage({ jsonrpc: "2.0", method, params: params || {} }, "*");
+  }
+  function sendRequest(method, params) {
+    return new Promise((resolve, reject) => {
+      const id = rpcId++;
+      pending.set(id, { resolve, reject });
+      window.parent.postMessage({ jsonrpc: "2.0", id, method, params: params || {} }, "*");
+      setTimeout(() => {
+        if (pending.has(id)) {
+          pending.delete(id);
+          reject(new Error("RPC timeout: " + method));
+        }
+      }, 15000);
+    });
+  }
+  function reportSize() {
+    sendNotification("ui/notifications/size-changed", { height: Math.ceil(document.documentElement.scrollHeight) });
+  }
+
+  function applyHostContext(ctx) {
+    if (!ctx) return;
+    if (ctx.styles && ctx.styles.variables) {
+      hostStyles = ctx.styles.variables;
+      if (activeTheme === "system") applyHostVariables(hostStyles);
+    }
+  }
+  function applyHostVariables(vars) {
+    const root = document.documentElement;
+    for (const [k, v] of Object.entries(vars || {})) {
+      if (k.startsWith("--") && typeof v === "string") root.style.setProperty(k, v);
+    }
+  }
+
+  function applyTheme(themeName) {
+    activeTheme = themeName || "pixel-snow";
+    document.documentElement.setAttribute("data-theme", activeTheme);
+    const bgEl = document.getElementById("sceneBg");
+    if (activeTheme !== "system" && THEME_IMAGES[activeTheme]) {
+      bgEl.style.backgroundImage = `url("${THEME_IMAGES[activeTheme]}")`;
+      bgEl.style.opacity = "1";
+    } else {
+      bgEl.style.backgroundImage = "none";
+      bgEl.style.opacity = "0";
+      applyHostVariables(hostStyles);
+    }
+    document.querySelectorAll(".theme-pill").forEach((el) => {
+      el.classList.toggle("active", el.getAttribute("data-theme-pick") === activeTheme);
+    });
+  }
+
+  // --- Web Audio Gentle Alarm Chime ---
+  function playChime() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        const t0 = ctx.currentTime + i * 0.16;
+        gain.gain.setValueAtTime(0.001, t0);
+        gain.gain.exponentialRampToValueAtTime(0.16, t0 + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.55);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + 0.58);
+      });
+    } catch { }
+  }
+
+  // --- Live Clock & Alarm Tick ---
+  function formatClockParts(h, m) {
+    if (clock24h) {
+      return { main: `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`, ampm: "" };
+    }
+    const ampm = h >= 12 ? "PM" : "AM";
+    const h12 = h % 12 === 0 ? 12 : h % 12;
+    return { main: `${h12}:${String(m).padStart(2, "0")}`, ampm };
+  }
+
+  function updateClockAndAlarms() {
+    const now = new Date();
+    const h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
+    const parts = formatClockParts(h, m);
+    const secStr = String(s).padStart(2, "0");
+    document.getElementById("clockTime").innerHTML = `${parts.main}:${secStr}${parts.ampm ? `<span class="clock-ampm">${parts.ampm}</span>` : ""}`;
+    document.getElementById("clockDate").textContent = `${now.getFullYear()} 年 ${now.getMonth() + 1} 月 ${now.getDate()} 日 · 星期${WEEKDAYS_ZH[now.getDay()]}`;
+
+    // Check snooze or active alarms once per minute
+    const minuteKey = `${toDateKey(now)}-${h}:${m}`;
+    if (minuteKey !== lastTriggeredKey) {
+      if (snoozeTarget && now.getTime() >= snoozeTarget.at) {
+        lastTriggeredKey = minuteKey;
+        const label = snoozeTarget.label;
+        snoozeTarget = null;
+        triggerAlarmBanner({ label, hour: h, minute: m });
+      } else {
+        const wd = now.getDay();
+        const match = (workspace.alarms || []).find((a) => {
+          if (!a.enabled) return false;
+          if (Number(a.hour) !== h || Number(a.minute) !== m) return false;
+          const days = Array.isArray(a.days) ? a.days.map(Number) : [];
+          return days.length === 0 || days.includes(wd);
+        });
+        if (match) {
+          lastTriggeredKey = minuteKey;
+          triggerAlarmBanner(match);
+        }
+      }
+      if (s === 0) renderAlarms();
+    }
+  }
+
+  function triggerAlarmBanner(alarm) {
+    activeRingingAlarm = alarm;
+    const p = formatClockParts(Number(alarm.hour), Number(alarm.minute));
+    document.getElementById("ringTitle").textContent = `🔔 ${alarm.label || "鬧鐘提醒"}（${p.main} ${p.ampm}）`;
+    document.getElementById("ringSub").textContent = "時間到了！您可以選擇關閉或稍後 5 分鐘提醒。";
+    document.getElementById("ringBanner").classList.remove("hidden");
+    playChime();
+    if (chimeTimer) clearInterval(chimeTimer);
+    chimeTimer = setInterval(playChime, 4500);
+    reportSize();
+  }
+
+  function stopAlarmBanner() {
+    activeRingingAlarm = null;
+    if (chimeTimer) { clearInterval(chimeTimer); chimeTimer = null; }
+    document.getElementById("ringBanner").classList.add("hidden");
+    reportSize();
+  }
+
+  // --- Quota Rendering ---
+  function setRing(ringId, pctId, used, limit, warnPct) {
+    const safeLimit = Math.max(1, Number(limit) || 1);
+    const rawPct = (Number(used) || 0) / safeLimit * 100;
+    const clamped = Math.min(100, Math.max(0, rawPct));
+    const ringEl = document.getElementById(ringId);
+    ringEl.style.strokeDashoffset = (RING_CIRC * (1 - clamped / 100)).toFixed(1);
+    ringEl.style.stroke = rawPct >= 100 ? "var(--qm-danger)" : rawPct >= (warnPct || 80) ? "var(--qm-warn)" : "var(--qm-accent)";
+    document.getElementById(pctId).textContent = (rawPct >= 10 ? Math.round(rawPct) : rawPct.toFixed(1)) + "%";
+  }
+
+  function renderReport(data) {
+    if (!data) return;
+    currentReport = data;
+    currentDays = Number(data.days) || currentDays;
+    activityDates = data.activityDates || {};
+
+    const s = data.settings || {};
+    clock24h = Boolean(s.clock24h);
+    applyTheme(s.theme || "pixel-snow");
+
+    if (data.workspace) {
+      workspace = {
+        todos: Array.isArray(data.workspace.todos) ? data.workspace.todos : [],
+        alarms: Array.isArray(data.workspace.alarms) ? data.workspace.alarms : [],
+        devlogs: data.workspace.devlogs || {}
+      };
+    }
+
+    document.getElementById("inDailyLimit").value = s.dailyTokenLimit || 2000000;
+    document.getElementById("inMonthlyLimit").value = s.monthlyTokenLimit || 30000000;
+    document.getElementById("inWarnPct").value = s.warningPct || 80;
+    document.getElementById("updatedAt").textContent = `純本機 · 更新於 ${data.generatedAt || "-"} · 0 額度刷新`;
+
+    document.querySelectorAll("[data-days]").forEach((b) => {
+      b.classList.toggle("primary", Number(b.getAttribute("data-days")) === currentDays);
+    });
+
+    const today = data.today || { totalTokens: 0, turns: 0 };
+    const month = data.month || { totalTokens: 0, turns: 0 };
+    const dailyLim = s.dailyTokenLimit || 2000000;
+    const monthLim = s.monthlyTokenLimit || 30000000;
+
+    const todayPct = Math.round(((today.totalTokens || 0) / Math.max(1, dailyLim)) * 100);
+    document.getElementById("hudQuotaPill").textContent = `今日 ${fmtTok(today.totalTokens)} (${todayPct}%)`;
+
+    setRing("ringToday", "pctToday", today.totalTokens, dailyLim, s.warningPct);
+    document.getElementById("todayTurns").textContent = (today.turns || 0) + " 輪";
+    document.getElementById("valToday").textContent = fmtTok(today.totalTokens) + " Tokens";
+    document.getElementById("limToday").textContent = "每日上限 " + fmtTok(dailyLim);
+    document.getElementById("remToday").textContent = today.totalTokens > dailyLim ? "已超過自訂每日上限" : ("剩餘 " + fmtTok(dailyLim - today.totalTokens));
+
+    setRing("ringMonth", "pctMonth", month.totalTokens, monthLim, s.warningPct);
+    document.getElementById("monthTurns").textContent = (month.turns || 0) + " 輪";
+    document.getElementById("valMonth").textContent = fmtTok(month.totalTokens) + " Tokens";
+    document.getElementById("limMonth").textContent = "每月上限 " + fmtTok(monthLim);
+    document.getElementById("remMonth").textContent = month.totalTokens > monthLim ? "已超過自訂每月上限" : ("剩餘 " + fmtTok(monthLim - month.totalTokens));
+
+    const range = data.range || { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, totalTokens: 0, turns: 0 };
+    document.getElementById("lblRangeTotal").textContent = currentDays === 1 ? "今日總消耗" : (`近 ${currentDays} 天總消耗`);
+    document.getElementById("kpiTotal").textContent = fmtTok(range.totalTokens);
+    document.getElementById("kpiTurns").textContent = (range.turns || 0) + " 次呼叫";
+    document.getElementById("kpiIn").textContent = fmtTok(range.inputTokens);
+    document.getElementById("kpiOut").textContent = fmtTok(range.outputTokens);
+    const denom = (range.inputTokens || 0) + (range.cacheReadTokens || 0);
+    document.getElementById("kpiCachePct").textContent = (denom > 0 ? Math.round((range.cacheReadTokens / denom) * 100) : 0) + "%";
+    document.getElementById("kpiCacheTok").textContent = "快取讀取 " + fmtTok(range.cacheReadTokens);
+
+    // Chart
+    const daily = Array.isArray(data.daily) ? data.daily : [];
+    const maxDaily = daily.reduce((m, d) => Math.max(m, Number(d.totalTokens) || 0), 0);
+    document.getElementById("trendMax").textContent = "單日最高 " + fmtTok(maxDaily);
+    const chartEl = document.getElementById("dailyChart");
+    chartEl.innerHTML = "";
+    const step = daily.length > 14 ? Math.ceil(daily.length / 7) : 1;
+    daily.forEach((d, idx) => {
+      const col = document.createElement("div");
+      col.className = "bar-col";
+      const hPct = maxDaily > 0 ? Math.max(3, Math.round((d.totalTokens / maxDaily) * 100)) : 0;
+      col.innerHTML = `<div class="bar-track" title="${d.date}：${fmtTok(d.totalTokens)} (${d.turns} 輪)"><div class="bar-fill" style="height:${d.totalTokens > 0 ? hPct : 0}%"></div></div><div class="bar-lbl">${(idx % step === 0 || idx === daily.length - 1) ? d.date.slice(5) : ""}</div>`;
+      chartEl.appendChild(col);
+    });
+
+    // Models
+    const models = Array.isArray(data.models) ? data.models : [];
+    document.getElementById("modelCount").textContent = models.length + " 個";
+    const modelEl = document.getElementById("modelList");
+    modelEl.innerHTML = models.length ? "" : '<div class="empty">此區間尚無模型使用紀錄</div>';
+    const sumM = models.reduce((a, b) => a + (Number(b.totalTokens) || 0), 0) || 1;
+    models.forEach((m) => {
+      const pct = Math.round(((Number(m.totalTokens) || 0) / sumM) * 100);
+      const div = document.createElement("div");
+      div.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px;"><span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(m.model)}</span><span>${fmtTok(m.totalTokens)} (${pct}%)</span></div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>`;
+      modelEl.appendChild(div);
+    });
+
+    // Conversations
+    const convs = Array.isArray(data.conversations) ? data.conversations : [];
+    document.getElementById("convCount").textContent = "最近 " + convs.length + " 個";
+    const convEl = document.getElementById("convList");
+    convEl.innerHTML = convs.length ? "" : '<div class="empty">尚無對話紀錄</div>';
+    convs.forEach((c) => {
+      const div = document.createElement("div");
+      div.className = "row-item";
+      div.innerHTML = `<div><div style="font-family:var(--qm-mono);font-weight:700;">#${escapeHtml(c.shortId)}</div><div class="gauge-sub">${escapeHtml(c.lastActive)} · ${c.turns} 輪</div></div><div style="text-align:right;"><div style="font-weight:800;color:var(--qm-accent);">${fmtTok(c.totalTokens)}</div><div class="gauge-sub">快取 ${fmtTok(c.cacheReadTokens)}</div></div>`;
+      convEl.appendChild(div);
+    });
+
+    renderTodos();
+    renderCalendar();
+    renderAlarms();
+    updateClockAndAlarms();
+    reportSize();
+  }
+
+  // --- Todo List ---
+  function renderTodos() {
+    const items = workspace.todos || [];
+    const activeCnt = items.filter((t) => !t.done).length;
+    document.getElementById("badgeTodo").textContent = String(activeCnt);
+
+    const filtered = items.filter((t) => todoFilter === "all" ? true : todoFilter === "active" ? !t.done : t.done);
+    const listEl = document.getElementById("todoList");
+    listEl.innerHTML = "";
+    if (!filtered.length) {
+      listEl.innerHTML = '<div class="empty">目前沒有待辦項目，享受專注時光吧！</div>';
+      return;
+    }
+    filtered.forEach((t) => {
+      const row = document.createElement("div");
+      row.className = "todo-item" + (t.done ? " done" : "");
+      row.innerHTML = `
+        <input type="checkbox" class="todo-check" ${t.done ? "checked" : ""} />
+        <span class="todo-text">${escapeHtml(t.text)}</span>
+        <button class="btn sm danger">刪除</button>
+      `;
+      row.querySelector(".todo-check").addEventListener("change", (e) => {
+        t.done = e.target.checked;
+        renderTodos();
+        saveWorkspace({ todos: workspace.todos });
+      });
+      row.querySelector("button").addEventListener("click", () => {
+        workspace.todos = workspace.todos.filter((x) => x.id !== t.id);
+        renderTodos();
+        saveWorkspace({ todos: workspace.todos });
+      });
+      listEl.appendChild(row);
+    });
+  }
+
+  // --- Calendar & Dev Log ---
+  function renderCalendar() {
+    document.getElementById("calMonthLabel").textContent = `${calYear} 年 ${calMonth + 1} 月`;
+    const daysEl = document.getElementById("calDays");
+    daysEl.innerHTML = "";
+
+    const firstDay = new Date(calYear, calMonth, 1).getDay();
+    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+    const todayKey = toDateKey(new Date());
+
+    for (let i = 0; i < firstDay; i++) {
+      const emp = document.createElement("div");
+      emp.className = "cal-day empty";
+      daysEl.appendChild(emp);
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const key = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      const hasLog = Boolean(workspace.devlogs && workspace.devlogs[key] && workspace.devlogs[key].text);
+      const hasTok = Boolean(activityDates && activityDates[key] > 0);
+
+      const btn = document.createElement("button");
+      btn.className = "cal-day" + (key === todayKey ? " today" : "") + (key === selectedDateStr ? " selected" : "");
+      btn.innerHTML = `<span>${d}</span><div class="cal-dots">${hasLog ? '<span class="cal-dot-log"></span>' : ''}${hasTok ? '<span class="cal-dot-tok"></span>' : ''}</div>`;
+      btn.addEventListener("click", () => {
+        selectedDateStr = key;
+        renderCalendar();
+      });
+      daysEl.appendChild(btn);
+    }
+
+    // Load selected date's devlog
+    document.getElementById("devlogTitle").textContent = `開發日誌：${selectedDateStr}`;
+    const entry = workspace.devlogs ? workspace.devlogs[selectedDateStr] : null;
+    document.getElementById("devlogText").value = entry ? (entry.text || "") : "";
+    const tokDay = activityDates[selectedDateStr] || 0;
+    const upd = entry && entry.updatedAt ? ` · 上次儲存 ${entry.updatedAt}` : "";
+    document.getElementById("devlogMeta").textContent = `當日 Token 消耗：${fmtTok(tokDay)}${upd}`;
+  }
+
+  // --- Alarms (Windows Clock style) ---
+  function getNextAlarmText(alarm) {
+    if (!alarm.enabled) return "已關閉";
+    const now = new Date();
+    const h = Number(alarm.hour), m = Number(alarm.minute);
+    const days = Array.isArray(alarm.days) ? alarm.days.map(Number) : [];
+    let bestDiffMs = Infinity;
+
+    for (let offset = 0; offset <= 7; offset++) {
+      const cand = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, h, m, 0, 0);
+      if (cand.getTime() <= now.getTime()) continue;
+      if (days.length === 0 || days.includes(cand.getDay())) {
+        bestDiffMs = cand.getTime() - now.getTime();
+        break;
+      }
+    }
+    if (!isFinite(bestDiffMs)) return "未設定觸發日";
+    const totalMin = Math.ceil(bestDiffMs / 60000);
+    const dPart = Math.floor(totalMin / 1440);
+    const hPart = Math.floor((totalMin % 1440) / 60);
+    const mPart = totalMin % 60;
+    const chunks = [];
+    if (dPart > 0) chunks.push(`${dPart} 天`);
+    if (hPart > 0) chunks.push(`${hPart} 小時`);
+    if (mPart > 0 || chunks.length === 0) chunks.push(`${mPart} 分鐘`);
+    return `🔔 還有 ${chunks.join(" ")}`;
+  }
+
+  function renderNewAlarmDays() {
+    const wrap = document.getElementById("newAlarmDays");
+    wrap.innerHTML = "";
+    WEEKDAYS_ZH.forEach((lbl, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "day-chip" + (newAlarmDaysSet.has(idx) ? " on" : "");
+      btn.textContent = lbl;
+      btn.addEventListener("click", () => {
+        if (newAlarmDaysSet.has(idx)) newAlarmDaysSet.delete(idx);
+        else newAlarmDaysSet.add(idx);
+        renderNewAlarmDays();
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
+  function renderAlarms() {
+    const alarms = workspace.alarms || [];
+    const onCount = alarms.filter((a) => a.enabled).length;
+    document.getElementById("badgeAlarm").textContent = String(onCount);
+
+    const grid = document.getElementById("alarmGrid");
+    grid.innerHTML = "";
+    if (!alarms.length) {
+      grid.innerHTML = '<div class="glass card empty" style="grid-column:1/-1;">尚未新增鬧鐘，請從上方建立第一個提醒。</div>';
+      return;
+    }
+
+    alarms.forEach((a) => {
+      const card = document.createElement("div");
+      card.className = "glass alarm-card" + (a.enabled ? "" : " off");
+      const p = formatClockParts(Number(a.hour), Number(a.minute));
+      const daysArr = Array.isArray(a.days) ? a.days.map(Number) : [];
+
+      card.innerHTML = `
+        <div class="alarm-top">
+          <div class="alarm-time-display">${p.main}${p.ampm ? `<span class="alarm-ampm">${p.ampm}</span>` : ""}</div>
+          <label class="switch"><input type="checkbox" ${a.enabled ? "checked" : ""} /><span class="slider"></span></label>
+        </div>
+        <div class="alarm-countdown">${getNextAlarmText(a)}</div>
+        <div class="alarm-label">${escapeHtml(a.label || "鬧鐘")}</div>
+        <div class="alarm-days"></div>
+        <div class="alarm-footer"><button class="btn sm danger">刪除</button></div>
+      `;
+
+      card.querySelector('.switch input').addEventListener("change", (e) => {
+        a.enabled = e.target.checked;
+        renderAlarms();
+        saveWorkspace({ alarms: workspace.alarms });
+      });
+
+      const daysWrap = card.querySelector(".alarm-days");
+      WEEKDAYS_ZH.forEach((lbl, idx) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "day-chip" + (daysArr.includes(idx) ? " on" : "");
+        chip.textContent = lbl;
+        chip.addEventListener("click", () => {
+          const set = new Set(daysArr);
+          if (set.has(idx)) set.delete(idx); else set.add(idx);
+          a.days = Array.from(set).sort((x, y) => x - y);
+          renderAlarms();
+          saveWorkspace({ alarms: workspace.alarms });
+        });
+        daysWrap.appendChild(chip);
+      });
+
+      card.querySelector(".alarm-footer button").addEventListener("click", () => {
+        workspace.alarms = workspace.alarms.filter((x) => x.id !== a.id);
+        renderAlarms();
+        saveWorkspace({ alarms: workspace.alarms });
+      });
+
+      grid.appendChild(card);
+    });
+  }
+
+  // --- Server Calls ---
+  async function refreshData(days) {
+    const btn = document.getElementById("btnRefresh");
+    btn.disabled = true;
+    btn.textContent = "讀取中…";
+    try {
+      const res = await sendRequest("tools/call", { name: "get_usage_data", arguments: { days: days || currentDays } });
+      if (res && res.structuredContent) renderReport(res.structuredContent);
+    } catch (e) {
+      document.getElementById("updatedAt").textContent = "讀取失敗：" + e.message;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "重新整理";
+    }
+  }
+
+  async function saveSettings(patch, statusId) {
+    const st = statusId ? document.getElementById(statusId) : null;
+    if (st) st.textContent = "儲存中…";
+    try {
+      const res = await sendRequest("tools/call", { name: "save_settings", arguments: patch });
+      if (res && res.structuredContent && res.structuredContent.settings && currentReport) {
+        currentReport.settings = res.structuredContent.settings;
+        renderReport(currentReport);
+      }
+      if (st) { st.textContent = "已儲存！"; setTimeout(() => { st.textContent = ""; }, 2000); }
+    } catch (e) {
+      if (st) st.textContent = "失敗：" + e.message;
+    }
+  }
+
+  async function saveWorkspace(patch, statusId) {
+    const st = statusId ? document.getElementById(statusId) : null;
+    if (st) st.textContent = "儲存中…";
+    try {
+      const res = await sendRequest("tools/call", { name: "save_workspace", arguments: patch });
+      if (res && res.structuredContent && res.structuredContent.workspace) {
+        workspace = res.structuredContent.workspace;
+      }
+      if (st) { st.textContent = "已儲存！"; setTimeout(() => { st.textContent = ""; }, 2000); }
+    } catch (e) {
+      if (st) st.textContent = "失敗：" + e.message;
+    }
+  }
+
+  // --- UI Event Wiring ---
+  document.querySelectorAll(".nav-tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const target = tab.getAttribute("data-tab");
+      document.querySelectorAll(".nav-tab").forEach((t) => t.classList.toggle("active", t === tab));
+      ["quota", "todo", "calendar", "alarms"].forEach((id) => {
+        document.getElementById("tab-" + id).classList.toggle("hidden", id !== target);
+      });
+      reportSize();
+    });
+  });
+
+  document.querySelectorAll(".theme-pill").forEach((pill) => {
+    pill.addEventListener("click", () => {
+      const t = pill.getAttribute("data-theme-pick");
+      applyTheme(t);
+      saveSettings({ theme: t });
+    });
+  });
+
+  document.getElementById("clockTime").addEventListener("click", () => {
+    clock24h = !clock24h;
+    updateClockAndAlarms();
+    renderAlarms();
+    saveSettings({ clock24h });
+  });
+
+  document.getElementById("btnRefresh").addEventListener("click", () => refreshData(currentDays));
+  document.querySelectorAll("[data-days]").forEach((b) => {
+    b.addEventListener("click", () => { currentDays = Number(b.getAttribute("data-days")); refreshData(currentDays); });
+  });
+
+  document.getElementById("btnToggleSettings").addEventListener("click", () => {
+    document.getElementById("settingsCard").classList.toggle("hidden");
+    reportSize();
+  });
+
+  document.getElementById("btnSaveSettings").addEventListener("click", () => {
+    saveSettings({
+      theme: activeTheme,
+      clock24h,
+      dailyTokenLimit: Number(document.getElementById("inDailyLimit").value) || 2000000,
+      monthlyTokenLimit: Number(document.getElementById("inMonthlyLimit").value) || 30000000,
+      warningPct: Number(document.getElementById("inWarnPct").value) || 80
+    }, "saveStatus");
+  });
+
+  // Todo Events
+  document.getElementById("todoForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const inp = document.getElementById("todoInput");
+    const txt = inp.value.trim();
+    if (!txt) return;
+    workspace.todos = workspace.todos || [];
+    workspace.todos.unshift({ id: "t-" + Date.now(), text: txt, done: false, createdAt: toDateKey(new Date()) });
+    inp.value = "";
+    renderTodos();
+    saveWorkspace({ todos: workspace.todos });
+  });
+
+  document.querySelectorAll("[data-todo-filter]").forEach((b) => {
+    b.addEventListener("click", () => {
+      todoFilter = b.getAttribute("data-todo-filter");
+      document.querySelectorAll("[data-todo-filter]").forEach((x) => x.classList.toggle("primary", x === b));
+      renderTodos();
+    });
+  });
+
+  document.getElementById("btnClearDone").addEventListener("click", () => {
+    workspace.todos = (workspace.todos || []).filter((t) => !t.done);
+    renderTodos();
+    saveWorkspace({ todos: workspace.todos });
+  });
+
+  // Calendar Events
+  document.getElementById("calPrev").addEventListener("click", () => {
+    calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; }
+    renderCalendar();
+  });
+  document.getElementById("calNext").addEventListener("click", () => {
+    calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; }
+    renderCalendar();
+  });
+  document.getElementById("calToday").addEventListener("click", () => {
+    const n = new Date();
+    calYear = n.getFullYear(); calMonth = n.getMonth(); selectedDateStr = toDateKey(n);
+    renderCalendar();
+  });
+  document.querySelectorAll("[data-tpl]").forEach((b) => {
+    b.addEventListener("click", () => {
+      const ta = document.getElementById("devlogText");
+      const snippet = b.getAttribute("data-tpl");
+      ta.value = (ta.value ? ta.value.trimEnd() + "\n\n" : "") + snippet;
+      ta.focus();
+    });
+  });
+  document.getElementById("btnSaveDevlog").addEventListener("click", async () => {
+    const txt = document.getElementById("devlogText").value;
+    await saveWorkspace({ devlogDate: selectedDateStr, devlogText: txt }, "devlogStatus");
+    renderCalendar();
+  });
+
+  // Alarm Events
+  document.getElementById("btnAddAlarm").addEventListener("click", () => {
+    const timeVal = document.getElementById("alarmTimeIn").value || "09:00";
+    const [hh, mm] = timeVal.split(":").map(Number);
+    const label = document.getElementById("alarmLabelIn").value.trim() || "鬧鐘提醒";
+    workspace.alarms = workspace.alarms || [];
+    workspace.alarms.push({
+      id: "al-" + Date.now(),
+      hour: isNaN(hh) ? 9 : hh,
+      minute: isNaN(mm) ? 0 : mm,
+      label,
+      enabled: true,
+      days: Array.from(newAlarmDaysSet).sort((x, y) => x - y)
+    });
+    document.getElementById("alarmLabelIn").value = "";
+    renderAlarms();
+    saveWorkspace({ alarms: workspace.alarms });
+  });
+
+  document.getElementById("btnTestChime").addEventListener("click", playChime);
+  document.getElementById("btnDismissAlarm").addEventListener("click", stopAlarmBanner);
+  document.getElementById("btnSnooze").addEventListener("click", () => {
+    const lbl = activeRingingAlarm ? activeRingingAlarm.label : "稍後提醒";
+    snoozeTarget = { at: Date.now() + 5 * 60 * 1000, label: lbl + "（貪睡）" };
+    stopAlarmBanner();
+  });
+
+  // Host Message Listener
+  window.addEventListener("message", (ev) => {
+    const msg = ev.data;
+    if (!msg || msg.jsonrpc !== "2.0") return;
+    if (msg.id !== undefined && !msg.method && pending.has(msg.id)) {
+      const { resolve, reject } = pending.get(msg.id);
+      pending.delete(msg.id);
+      if (msg.error) reject(new Error(msg.error.message || "RPC error"));
+      else resolve(msg.result);
+      return;
+    }
+    if (msg.id !== undefined && msg.method === "ping") {
+      window.parent.postMessage({ jsonrpc: "2.0", id: msg.id, result: {} }, "*");
+      return;
+    }
+    if (msg.method === "ui/notifications/tool-result" && msg.params && msg.params.structuredContent) {
+      renderReport(msg.params.structuredContent);
+    } else if (msg.method === "ui/notifications/host-context-changed" && msg.params) {
+      applyHostContext(msg.params);
+    }
+  });
+
+  // Init
+  renderNewAlarmDays();
+  applyTheme("pixel-snow");
+  updateClockAndAlarms();
+  setInterval(updateClockAndAlarms, 1000);
+
+  (async function init() {
+    try {
+      const initRes = await sendRequest("ui/initialize", {
+        appInfo: { name: "quota-meter", version: "2.0.0" },
+        appCapabilities: {},
+        protocolVersion: "2026-01-26"
+      });
+      if (initRes && initRes.hostContext) applyHostContext(initRes.hostContext);
+      sendNotification("ui/notifications/initialized", {});
+      setTimeout(() => { if (!currentReport) refreshData(currentDays); }, 400);
+    } catch (e) {
+      document.getElementById("updatedAt").textContent = "等待宿主連線：" + e.message;
+    }
+  })();
+})();
+</script>
+</body>
+</html>

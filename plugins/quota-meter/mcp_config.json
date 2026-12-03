@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "quota-meter": {
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${PLUGIN_ROOT}/bin/server.ps1",
+        "-DataDir",
+        "${PLUGIN_DATA}"
+      ]
+    }
+  }
+}
