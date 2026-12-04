@@ -173,6 +173,20 @@
     border-radius: var(--qm-radius);
     animation: pulseBorder 1.2s infinite alternate;
   }
+  .update-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--qm-glass-strong);
+    border: 1.5px solid var(--qm-accent-2);
+    border-radius: var(--qm-radius);
+    box-shadow: var(--qm-shadow);
+  }
+  .update-title { font-size: 13px; font-weight: 800; color: var(--qm-text); }
+  .update-sub { font-size: 11.5px; color: var(--qm-text-muted); }
   @keyframes pulseBorder {
     from { box-shadow: 0 0 8px var(--qm-accent-soft); }
     to { box-shadow: 0 0 24px var(--qm-accent); }
@@ -569,6 +583,18 @@
     </div>
   </div>
 
+  <!-- Proactive Update Notification Banner -->
+  <div class="update-banner hidden" id="updateBanner">
+    <div>
+      <div class="update-title" id="updateTitle">✨ 發現新版本</div>
+      <div class="update-sub" id="updateSub"></div>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <button class="btn sm primary" id="btnApplyUpdate">立即更新</button>
+      <button class="btn sm" id="btnDismissUpdate">稍後</button>
+    </div>
+  </div>
+
   <!-- Top HUD: Live Clock + Today Quota + Theme Switcher -->
   <div class="glass hud-top">
     <div class="clock-box">
@@ -598,6 +624,8 @@
       <button class="nav-tab" data-tab="alarms">⏰ 鬧鐘 <span class="tab-count" id="badgeAlarm">0</span></button>
     </div>
     <div style="display:flex;gap:6px;align-items:center;">
+      <span class="gauge-sub" id="verTag">v2.1.0</span>
+      <button class="btn sm" id="btnCheckUpdate">檢查更新</button>
       <button class="btn sm" id="btnRefresh">重新整理</button>
     </div>
   </div>
@@ -980,6 +1008,7 @@
     document.getElementById("inDailyLimit").value = s.dailyTokenLimit || 2000000;
     document.getElementById("inMonthlyLimit").value = s.monthlyTokenLimit || 30000000;
     document.getElementById("inWarnPct").value = s.warningPct || 80;
+    if (data.version) document.getElementById("verTag").textContent = "v" + data.version;
     document.getElementById("updatedAt").textContent = `純本機 · 更新於 ${data.generatedAt || "-"} · 0 額度刷新`;
 
     document.querySelectorAll("[data-days]").forEach((b) => {
@@ -1289,6 +1318,63 @@
     }
   }
 
+  async function checkUpdate(manual) {
+    const btn = document.getElementById("btnCheckUpdate");
+    if (manual) { btn.disabled = true; btn.textContent = "檢查中…"; }
+    try {
+      const res = await sendRequest("tools/call", { name: "check_update", arguments: {} });
+      const info = res && res.structuredContent ? res.structuredContent : null;
+      if (!info) return;
+      if (info.localVersion) document.getElementById("verTag").textContent = "v" + info.localVersion;
+      if (info.hasUpdate) {
+        const behindTxt = info.behindCount > 0 ? `（落後 ${info.behindCount} 個提交）` : "";
+        document.getElementById("updateTitle").textContent = `✨ 發現新版本 v${info.remoteVersion}（目前 v${info.localVersion}）${behindTxt}`;
+        const commitTxt = info.latestCommit ? `最新變更：${info.latestCommit}` : `來源：${info.mode === "git" ? "本機 Git 倉庫" : "GitHub"}`;
+        const dirtyTxt = info.dirty ? " · ⚠ 本機倉庫有未提交修改" : "";
+        document.getElementById("updateSub").textContent = commitTxt + dirtyTxt;
+        document.getElementById("btnApplyUpdate").classList.remove("hidden");
+        document.getElementById("btnApplyUpdate").disabled = false;
+        document.getElementById("btnApplyUpdate").textContent = "立即更新";
+        document.getElementById("updateBanner").classList.remove("hidden");
+        reportSize();
+      } else if (manual) {
+        btn.textContent = info.ok ? "已是最新 ✓" : "離線無法檢查";
+        setTimeout(() => { btn.textContent = "檢查更新"; }, 2600);
+      }
+    } catch {
+      if (manual) {
+        btn.textContent = "檢查失敗";
+        setTimeout(() => { btn.textContent = "檢查更新"; }, 2200);
+      }
+    } finally {
+      if (manual) btn.disabled = false;
+    }
+  }
+
+  async function applyUpdate() {
+    const btn = document.getElementById("btnApplyUpdate");
+    btn.disabled = true;
+    btn.textContent = "更新中…";
+    try {
+      const res = await sendRequest("tools/call", { name: "apply_update", arguments: {} });
+      const info = res && res.structuredContent ? res.structuredContent : null;
+      if (info && info.ok) {
+        document.getElementById("updateTitle").textContent = `✅ 更新完成（v${info.newVersion}）`;
+        document.getElementById("updateSub").textContent = info.message || "請關閉並重新開啟此面板分頁以載入最新介面。";
+        btn.classList.add("hidden");
+      } else {
+        document.getElementById("updateSub").textContent = "⚠ " + ((info && info.error) || "更新失敗");
+        btn.disabled = false;
+        btn.textContent = "重試更新";
+      }
+    } catch (e) {
+      document.getElementById("updateSub").textContent = "⚠ 更新失敗：" + e.message;
+      btn.disabled = false;
+      btn.textContent = "重試更新";
+    }
+    reportSize();
+  }
+
   // --- UI Event Wiring ---
   document.querySelectorAll(".nav-tab").forEach((tab) => {
     tab.addEventListener("click", () => {
@@ -1317,6 +1403,12 @@
   });
 
   document.getElementById("btnRefresh").addEventListener("click", () => refreshData(currentDays));
+  document.getElementById("btnCheckUpdate").addEventListener("click", () => checkUpdate(true));
+  document.getElementById("btnApplyUpdate").addEventListener("click", () => applyUpdate());
+  document.getElementById("btnDismissUpdate").addEventListener("click", () => {
+    document.getElementById("updateBanner").classList.add("hidden");
+    reportSize();
+  });
   document.querySelectorAll("[data-days]").forEach((b) => {
     b.addEventListener("click", () => { currentDays = Number(b.getAttribute("data-days")); refreshData(currentDays); });
   });
@@ -1456,6 +1548,7 @@
       if (initRes && initRes.hostContext) applyHostContext(initRes.hostContext);
       sendNotification("ui/notifications/initialized", {});
       setTimeout(() => { if (!currentReport) refreshData(currentDays); }, 400);
+      setTimeout(() => { checkUpdate(false); }, 1200);
     } catch (e) {
       document.getElementById("updatedAt").textContent = "等待宿主連線：" + e.message;
     }

@@ -23,6 +23,168 @@ if (-not (Test-Path $DataDir)) {
 $SettingsPath = Join-Path $DataDir "settings.json"
 $WorkspacePath = Join-Path $DataDir "workspace.json"
 $BrainDir = Join-Path $env:USERPROFILE ".gemini\antigravity\brain"
+$RepoSlug = "saizyca-ai-code/antigravity-plugins"
+$DefaultRepoDir = "C:\Repository\antigravity-plugins"
+$PluginName = "quota-meter"
+
+function Get-LocalPluginVersion {
+    $pj = Join-Path $PluginRoot "plugin.json"
+    if (Test-Path $pj) {
+        try {
+            $m = [System.IO.File]::ReadAllText($pj, $utf8NoBom) | ConvertFrom-Json
+            if ($m.PSObject.Properties["version"] -and $m.version) { return [string]$m.version }
+        } catch { }
+    }
+    return "2.0.0"
+}
+
+function Compare-SemVer([string]$RemoteVer, [string]$LocalVer) {
+    try {
+        $rv = [Version]($RemoteVer -replace '[^0-9\.]', '')
+        $lv = [Version]($LocalVer -replace '[^0-9\.]', '')
+        return ($rv -gt $lv)
+    } catch {
+        return ($RemoteVer -ne $LocalVer -and -not [string]::IsNullOrWhiteSpace($RemoteVer))
+    }
+}
+
+function Invoke-CheckUpdate {
+    $localVer = Get-LocalPluginVersion
+    $checkedAt = (Get-Date).ToString("HH:mm:ss")
+    $gitCmd = Get-Command git -ErrorAction SilentlyContinue
+
+    # Mode 1: Local Git Repo
+    if ($gitCmd -and (Test-Path (Join-Path $DefaultRepoDir ".git"))) {
+        try {
+            $null = & git -C $DefaultRepoDir fetch origin main --quiet 2>&1
+            $behindRaw = (& git -C $DefaultRepoDir rev-list --count "HEAD..origin/main" 2>$null)
+            $behind = 0
+            if ($behindRaw -and [int]::TryParse($behindRaw.Trim(), [ref]$behind)) { }
+
+            $dirtyRaw = (& git -C $DefaultRepoDir status --porcelain 2>$null)
+            $isDirty = -not [string]::IsNullOrWhiteSpace(($dirtyRaw -join ""))
+
+            $remoteVer = $localVer
+            try {
+                $remoteJson = (& git -C $DefaultRepoDir show "origin/main:plugins/$PluginName/plugin.json" 2>$null) -join "`n"
+                if ($remoteJson) {
+                    $parsed = $remoteJson | ConvertFrom-Json
+                    if ($parsed.version) { $remoteVer = [string]$parsed.version }
+                }
+            } catch { }
+
+            $latestCommit = ""
+            try {
+                $latestCommit = [string](& git -C $DefaultRepoDir log -1 --format="%s" origin/main 2>$null)
+            } catch { }
+
+            $verNewer = Compare-SemVer $remoteVer $localVer
+            $hasUpdate = ($behind -gt 0) -or $verNewer
+
+            return [ordered]@{
+                ok = $true
+                mode = "git"
+                localVersion = $localVer
+                remoteVersion = $remoteVer
+                behindCount = $behind
+                hasUpdate = $hasUpdate
+                dirty = $isDirty
+                latestCommit = $latestCommit
+                checkedAt = $checkedAt
+            }
+        } catch {
+            # Fall through to HTTP check
+        }
+    }
+
+    # Mode 2: HTTPS raw plugin.json fallback
+    try {
+        $rawUrl = "https://raw.githubusercontent.com/$RepoSlug/main/plugins/$PluginName/plugin.json"
+        $resp = Invoke-RestMethod -Uri $rawUrl -TimeoutSec 6 -UseBasicParsing
+        $remoteVer = if ($resp.version) { [string]$resp.version } else { $localVer }
+        $hasUpdate = Compare-SemVer $remoteVer $localVer
+        return [ordered]@{
+            ok = $true
+            mode = "http"
+            localVersion = $localVer
+            remoteVersion = $remoteVer
+            behindCount = 0
+            hasUpdate = $hasUpdate
+            dirty = $false
+            latestCommit = ""
+            checkedAt = $checkedAt
+        }
+    } catch {
+        return [ordered]@{
+            ok = $false
+            mode = "offline"
+            localVersion = $localVer
+            remoteVersion = $localVer
+            behindCount = 0
+            hasUpdate = $false
+            dirty = $false
+            latestCommit = ""
+            error = "無法連線至 GitHub 檢查更新（離線或網路受限）"
+            checkedAt = $checkedAt
+        }
+    }
+}
+
+function Invoke-ApplyUpdate {
+    $gitCmd = Get-Command git -ErrorAction SilentlyContinue
+    $mode = "zip"
+
+    if ($gitCmd -and (Test-Path (Join-Path $DefaultRepoDir ".git"))) {
+        $mode = "git"
+        $dirtyRaw = (& git -C $DefaultRepoDir status --porcelain 2>$null)
+        if (-not [string]::IsNullOrWhiteSpace(($dirtyRaw -join ""))) {
+            return [ordered]@{
+                ok = $false
+                mode = "git"
+                error = "本機 Git 倉庫有尚未提交的修改，已中止自動更新以避免覆蓋您的開發內容。請先 commit 或 stash 後再試。"
+            }
+        }
+        $pullOut = & git -C $DefaultRepoDir pull --ff-only origin main 2>&1
+        if ($LASTEXITCODE -ne 0) {
+            return [ordered]@{
+                ok = $false
+                mode = "git"
+                error = "git pull --ff-only 失敗：" + (($pullOut | Out-String).Trim())
+            }
+        }
+        $srcPluginDir = Join-Path $DefaultRepoDir "plugins\$PluginName"
+        if (-not (Test-Path $srcPluginDir)) {
+            return [ordered]@{ ok = $false; mode = "git"; error = "倉庫中找不到 plugins/$PluginName" }
+        }
+        Copy-Item -Path (Join-Path $srcPluginDir "*") -Destination $PluginRoot -Recurse -Force
+    } else {
+        $tmpDir = Join-Path $env:TEMP ("ag-plugin-upd-" + [Guid]::NewGuid().ToString("N").Substring(0, 8))
+        New-Item -ItemType Directory -Force -Path $tmpDir | Out-Null
+        try {
+            $zipPath = Join-Path $tmpDir "repo.zip"
+            $zipUrl = "https://github.com/$RepoSlug/archive/refs/heads/main.zip"
+            Invoke-WebRequest -Uri $zipUrl -OutFile $zipPath -TimeoutSec 20 -UseBasicParsing
+            Expand-Archive -Path $zipPath -DestinationPath $tmpDir -Force
+            $srcPluginDir = Join-Path $tmpDir "antigravity-plugins-main\plugins\$PluginName"
+            if (-not (Test-Path $srcPluginDir)) {
+                return [ordered]@{ ok = $false; mode = "zip"; error = "下載的壓縮檔中找不到 plugins/$PluginName" }
+            }
+            Copy-Item -Path (Join-Path $srcPluginDir "*") -Destination $PluginRoot -Recurse -Force
+        } catch {
+            return [ordered]@{ ok = $false; mode = "zip"; error = "下載更新失敗：" + $_.Exception.Message }
+        } finally {
+            Remove-Item -Path $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    $newVer = Get-LocalPluginVersion
+    return [ordered]@{
+        ok = $true
+        mode = $mode
+        newVersion = $newVer
+        message = "已成功更新至 v$newVer！請關閉並重新開啟此面板分頁以載入最新介面。"
+    }
+}
 
 $ValidThemes = @("pixel-snow", "cute-rainy", "pixel-sunlit", "cute-cyber", "system")
 
@@ -332,6 +494,7 @@ function Get-UsageReport([int]$Days = 7) {
 
     return [ordered]@{
         generatedAt = $now.ToString("yyyy-MM-dd HH:mm:ss")
+        version = (Get-LocalPluginVersion)
         days = $Days
         settings = $settings
         workspace = $workspace
@@ -467,6 +630,20 @@ $ToolsList = @(
                 visibility = @("app")
             }
         }
+    },
+    [ordered]@{
+        name = "check_update"
+        title = "檢查外掛更新"
+        description = "僅供儀表板 UI 呼叫，比對本機與 GitHub 倉庫版本（不經過 AI 模型）。"
+        inputSchema = [ordered]@{ type = "object"; properties = [ordered]@{} }
+        _meta = [ordered]@{ ui = [ordered]@{ visibility = @("app") } }
+    },
+    [ordered]@{
+        name = "apply_update"
+        title = "執行外掛安全更新"
+        description = "僅供儀表板 UI 呼叫，從固定 GitHub 倉庫安全拉取並套用更新（不覆蓋個人資料）。"
+        inputSchema = [ordered]@{ type = "object"; properties = [ordered]@{} }
+        _meta = [ordered]@{ ui = [ordered]@{ visibility = @("app") } }
     }
 )
 
@@ -601,6 +778,28 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
                             ok = $true
                             workspace = $savedWs
                         }
+                    })
+                } elseif ($toolName -eq "check_update") {
+                    $upd = Invoke-CheckUpdate
+                    Send-Result $id ([ordered]@{
+                        content = @(
+                            [ordered]@{
+                                type = "text"
+                                text = if ($upd.hasUpdate) { "發現新版本 v$($upd.remoteVersion)" } else { "目前已是最新版本 v$($upd.localVersion)" }
+                            }
+                        )
+                        structuredContent = $upd
+                    })
+                } elseif ($toolName -eq "apply_update") {
+                    $resUpd = Invoke-ApplyUpdate
+                    Send-Result $id ([ordered]@{
+                        content = @(
+                            [ordered]@{
+                                type = "text"
+                                text = if ($resUpd.ok) { $resUpd.message } else { $resUpd.error }
+                            }
+                        )
+                        structuredContent = $resUpd
                     })
                 } else {
                     Send-Error $id -32601 "Unknown tool: $toolName"
