@@ -54,9 +54,6 @@ New-Item -ItemType Directory -Force -Path $TargetRoot | Out-Null
 
 foreach ($dir in $toInstall) {
     $dest = Join-Path $TargetRoot $dir.Name
-    if (Test-Path $dest) {
-        Remove-Item -Path $dest -Recurse -Force
-    }
     New-Item -ItemType Directory -Force -Path $dest | Out-Null
     Copy-Item -Path (Join-Path $dir.FullName "*") -Destination $dest -Recurse -Force
     Write-Host ("[已安裝] {0} -> {1}" -f $dir.Name, $dest) -ForegroundColor Green
